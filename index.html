@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A1128">
+  <meta name="description" content="Demo local de seguimiento de entregas con datos ficticios para el portafolio de SofHand.">
+  <title>Radar de entregas · SofHand</title>
+  <link rel="stylesheet" href="./app.css">
+  <script src="./src/core.js" defer></script>
+  <script src="./src/main.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="SofHand, inicio">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SofHand <span class="brand-divider">/</span> Lab</span>
+    </a>
+    <span class="topbar-note">Portafolio · logística y datos</span>
+  </header>
+
+  <main id="inicio" class="page-shell">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> OPERACIÓN <span class="eyebrow-slash">/</span> DISTRIBUCIÓN</div>
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Radar de entregas</h1>
+        <p>Detecta retrasos y novedades por zona y operador, sin perseguir filas en una hoja de cálculo.</p>
+      </div>
+      <div class="heading-actions">
+        <span class="period-chip">Muestra · 02–25 nov 2026</span>
+        <button id="export-button" class="button button-primary" type="button">Descargar CSV</button>
+      </div>
+    </section>
+
+    <div class="demo-notice" role="note">
+      <span class="notice-label">DEMO LOCAL</span>
+      <span>Todos los operadores, guías y eventos son ficticios. No se conecta a clientes ni servicios externos.</span>
+    </div>
+
+    <section id="metrics" class="metrics-grid" aria-label="Indicadores del conjunto filtrado" aria-live="polite">
+      <article class="metric">
+        <span class="metric-label">Guías registradas</span>
+        <strong id="metric-total" class="metric-value">—</strong>
+        <span id="metric-total-note" class="metric-note">en la muestra</span>
+      </article>
+      <article class="metric">
+        <span class="metric-label">Puntualidad</span>
+        <strong id="metric-punctuality" class="metric-value">—</strong>
+        <span id="metric-punctuality-note" class="metric-note">de entregas finalizadas</span>
+      </article>
+      <article class="metric">
+        <span class="metric-label">Entregadas tarde</span>
+        <strong id="metric-late" class="metric-value">—</strong>
+        <span id="metric-late-note" class="metric-note">minutos de retraso promedio</span>
+      </article>
+      <article class="metric metric-alert">
+        <span class="metric-label">Novedades</span>
+        <strong id="metric-issues" class="metric-value">—</strong>
+        <span class="metric-note">requieren seguimiento</span>
+      </article>
+    </section>
+
+    <section class="filter-panel" aria-labelledby="filters-title">
+      <div class="filter-title-row">
+        <div>
+          <h2 id="filters-title">Filtrar registros</h2>
+          <p>Las métricas, gráficas y descarga responden a estos filtros.</p>
+        </div>
+        <button id="reset-button" class="button button-quiet" type="button">Limpiar filtros</button>
+      </div>
+      <div class="filters-grid">
+        <label class="filter-field">
+          <span>Zona</span>
+          <select id="filter-zone"><option value="">Todas las zonas</option></select>
+        </label>
+        <label class="filter-field">
+          <span>Operador</span>
+          <select id="filter-carrier"><option value="">Todos los operadores</option></select>
+        </label>
+        <label class="filter-field">
+          <span>Estado</span>
+          <select id="filter-status">
+            <option value="">Todos los estados</option>
+            <option>Entregada a tiempo</option>
+            <option>Entregada tarde</option>
+            <option>Novedad</option>
+            <option>En ruta</option>
+          </select>
+        </label>
+        <label class="filter-field search-field">
+          <span>Buscar guía o novedad</span>
+          <input id="filter-search" type="search" placeholder="Ej. SF-014 o congestión" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <section class="analysis-grid" aria-label="Análisis de entregas">
+      <article class="panel chart-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Puntualidad por operador</h2>
+            <p>Porcentaje sobre entregas finalizadas; las guías en ruta no cuentan.</p>
+          </div>
+          <span class="chart-unit">A TIEMPO / TARDE</span>
+        </div>
+        <div id="carrier-chart" class="carrier-chart" aria-live="polite"></div>
+        <div class="legend" aria-label="Leyenda">
+          <span><i class="legend-swatch swatch-ontime"></i>A tiempo</span>
+          <span><i class="legend-swatch swatch-late"></i>Tarde</span>
+        </div>
+      </article>
+      <article class="panel issue-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Novedades reportadas</h2>
+            <p>Causas registradas en las guías filtradas.</p>
+          </div>
+        </div>
+        <div id="issue-list" class="issue-list" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <section class="panel records-panel" aria-labelledby="records-title">
+      <div class="panel-heading records-heading">
+        <div>
+          <h2 id="records-title">Detalle de guías</h2>
+          <p id="result-count" aria-live="polite">Cargando registros…</p>
+        </div>
+        <span class="records-hint">Muestra sintética · Sin conexión externa</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Guía</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Zona</th>
+              <th scope="col">Operador</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="numeric">Retraso</th>
+              <th scope="col">Causa / novedad</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+        <div id="empty-state" class="empty-state" hidden>No hay guías que coincidan. Prueba quitando algún filtro.</div>
+      </div>
+    </section>
+
+    <aside class="definition-note">
+      <span class="definition-mark" aria-hidden="true">i</span>
+      <p><strong>Cómo se calculan:</strong> puntualidad = guías entregadas a tiempo ÷ entregas finalizadas. El retraso promedio considera solo entregas tardías. “En ruta” y “Novedad” no entran en el porcentaje de puntualidad.</p>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>SofHand · Demo de portafolio</span>
+    <span>Prototipo de análisis logístico · Datos sintéticos · Licencia MIT</span>
+  </footer>
+</body>
+</html>
